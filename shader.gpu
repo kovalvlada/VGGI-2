@@ -51,15 +51,34 @@ uniform sampler2D uDiffuseMap;
 uniform sampler2D uSpecularMap;
 uniform sampler2D uNormalMap;
 
+// Параметри для обертання текстури (Варіант 8)
+uniform vec2 uCenter;   // Точка (u0, v0), навколо якої обертається текстура
+uniform float uAngle;   // Кут обертання в радіанах
+
+// Функція обертання текстурних координат навколо заданої точки center на кут angle
+vec2 rotateTexCoord(vec2 uv, vec2 center, float angle) {
+    vec2 shifted = uv - center;
+    float s = sin(angle);
+    float c = cos(angle);
+    vec2 rotated = vec2(
+        shifted.x * c - shifted.y * s,
+        shifted.x * s + shifted.y * c
+    );
+    return rotated + center;
+}
+
 void main() {
+    // Обчислюємо повернуті текстурні координати
+    vec2 rotatedUV = rotateTexCoord(v_texCoord, uCenter, uAngle);
+
     // 1. Отримуємо нормаль із Normal Map [0, 1] -> [-1, 1] і переводимо у View Space
-    vec3 mapNormal = texture2D(uNormalMap, v_texCoord).rgb;
+    vec3 mapNormal = texture2D(uNormalMap, rotatedUV).rgb;
     mapNormal = normalize(mapNormal * 2.0 - 1.0);
     vec3 N = normalize(v_TBN * mapNormal);
 
-    // 2. Зчитуємо значення з дифузної та дзеркальної текстур
-    vec3 diffTex = texture2D(uDiffuseMap, v_texCoord).rgb;
-    float specTex = texture2D(uSpecularMap, v_texCoord).r;
+    // 2. Зчитуємо значення з дифузної та дзеркальної текстур за повернутими координатами
+    vec3 diffTex = texture2D(uDiffuseMap, rotatedUV).rgb;
+    float specTex = texture2D(uSpecularMap, rotatedUV).r;
 
     // 3. Вектори освітлення (модель Фонга)
     vec3 L = normalize(LightPosition - v_vertPos);
@@ -84,5 +103,15 @@ void main() {
     }
     vec3 specular = specularColor * specFactor * specTex;
 
-    gl_FragColor = vec4(ambient + diffuse + specular, 1.0);
+    vec3 finalColor = ambient + diffuse + specular;
+
+    // 5. Візуальний маркер (приціл) у точці uCenter для зручності навігації по (u, v)
+    float dist = distance(v_texCoord, uCenter);
+    if (dist < 0.035) {
+        finalColor = vec3(1.0, 0.15, 0.15); // Червона точка центру обертання
+    } else if (dist < 0.05) {
+        finalColor = vec3(1.0, 1.0, 1.0);   // Біла обводка навколо точки
+    }
+
+    gl_FragColor = vec4(finalColor, 1.0);
 }`;

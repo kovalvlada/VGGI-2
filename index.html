@@ -1,11 +1,21 @@
 <!DOCTYPE html>
 <html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 
-
-<title>PA#1</title>
+<title>CGW — Texture Rotation (Variant 8)</title>
 <style>
     body {
         background-color: #EEEEEE;
+        font-family: Arial, sans-serif;
+    }
+    .controls {
+        margin-top: 10px;
+        padding: 10px;
+        background: #FFFFFF;
+        border: 1px solid #CCCCCC;
+        width: 580px;
+    }
+    .control-row {
+        margin-bottom: 8px;
     }
 </style>
 
@@ -18,22 +28,29 @@
 </head>
 <body onload="init()">
 
-<h2>Surface Model: Cornucopia</h2>
+<h2>Surface Model: Cornucopia (CGW — Variant 8)</h2>
 
-<p id="message">Drag your mouse on the cube to rotate it.<br>
-(On a touch screen, you can use your finger.)</p>
-
+<p id="message">Drag your mouse on the surface to rotate it.<br>
+<b>W / S</b> — move pivot point along <i>v</i> | <b>A / D</b> — move pivot point along <i>u</i> | <b>Q / E</b> — rotate texture | <b>R</b> — reset</p>
 
 <div id="canvas-holder">
-   <canvas width="600" height="600" id="webglcanvas" style="background-color:red"></canvas>
+   <canvas width="600" height="600" id="webglcanvas" style="background-color:black"></canvas>
 </div>
 
-<div style="margin-top: 10px;">
-    <label for="uStepsInput">Деталізація U: <span id="uVal">40</span></label>
-    <input type="range" id="uStepsInput" min="5" max="100" value="40" step="1">
-    
-    <label for="vStepsInput" style="margin-left: 20px;">Деталізація V: <span id="vVal">100</span></label>
-    <input type="range" id="vStepsInput" min="5" max="200" value="100" step="1">
+<div class="controls">
+    <div class="control-row">
+        <label for="texAngleInput"><b>Кут обертання текстури:</b> <span id="angleVal">0</span>°</label>
+        <input type="range" id="texAngleInput" min="0" max="360" value="0" step="1" style="width: 220px;">
+        <span style="margin-left: 15px;">Точка (u₀, v₀): <b>(<span id="centerUVal">1.50</span>, <span id="centerVVal">1.50</span>)</b></span>
+    </div>
+
+    <div class="control-row" style="margin-bottom: 0;">
+        <label for="uStepsInput">Деталізація U: <span id="uVal">40</span></label>
+        <input type="range" id="uStepsInput" min="5" max="100" value="40" step="1">
+        
+        <label for="vStepsInput" style="margin-left: 20px;">Деталізація V: <span id="vVal">100</span></label>
+        <input type="range" id="vStepsInput" min="5" max="200" value="100" step="1">
+    </div>
 </div>
 
 </body></html>

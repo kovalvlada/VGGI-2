@@ -10,6 +10,10 @@ let diffuseTexture;
 let specularTexture;
 let normalTexture;
 
+// Параметри обертання текстури навколо точки (u0, v0)
+let texCenter = [1.5, 1.5]; // Початково в центрі UV-простору [0..3, 0..3]
+let texAngle = 0.0;         // Кут обертання в радіанах
+
 function ShaderProgram(name, program) {
     this.name = name;
     this.prog = program;
@@ -27,6 +31,9 @@ function ShaderProgram(name, program) {
     this.iDiffuseMap = -1;
     this.iSpecularMap = -1;
     this.iNormalMap = -1;
+
+    this.iCenter = -1;
+    this.iAngle = -1;
 
     this.Use = function() {
         gl.useProgram(this.prog);
@@ -107,6 +114,10 @@ function draw() {
     gl.uniformMatrix3fv(shProgram.iNormalMatrix, false, normalMatrix3x3);
     gl.uniform3fv(shProgram.iLightPosition, [viewLightPos[0], viewLightPos[1], viewLightPos[2]]);
 
+    // Передача координат точки (u0, v0) та кута обертання текстури у шейдер
+    gl.uniform2fv(shProgram.iCenter, texCenter);
+    gl.uniform1f(shProgram.iAngle, texAngle);
+
     // Прив'язка трьох текстур до відповідних юнітів
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, diffuseTexture);
@@ -123,6 +134,65 @@ function draw() {
     surface.Draw(shProgram);
 
     requestAnimationFrame(draw);
+}
+
+function updateUIValues() {
+    const uDisp = document.getElementById('centerUVal');
+    const vDisp = document.getElementById('centerVVal');
+    const angleDisp = document.getElementById('angleVal');
+    const angleSlider = document.getElementById('texAngleInput');
+
+    if (uDisp) uDisp.textContent = texCenter[0].toFixed(2);
+    if (vDisp) vDisp.textContent = texCenter[1].toFixed(2);
+
+    const deg = Math.round((texAngle * 180 / Math.PI) % 360);
+    const normalizedDeg = deg < 0 ? deg + 360 : deg;
+    if (angleDisp) angleDisp.textContent = normalizedDeg;
+    if (angleSlider) angleSlider.value = normalizedDeg;
+}
+
+function updateTextureAngle() {
+    const deg = parseFloat(document.getElementById('texAngleInput').value);
+    texAngle = deg * Math.PI / 180.0;
+    updateUIValues();
+}
+
+function handleKeyDown(event) {
+    const step = 0.05;
+    const angleStep = 5.0 * Math.PI / 180.0; // 5 градусів
+    const minUV = 0.0;
+    const maxUV = 3.0; // Відповідає uRepeat = 3.0, vRepeat = 3.0 у Model.js
+
+    switch (event.code) {
+        case 'KeyA':
+            texCenter[0] = Math.max(minUV, texCenter[0] - step);
+            break;
+        case 'KeyD':
+            texCenter[0] = Math.min(maxUV, texCenter[0] + step);
+            break;
+        case 'KeyW':
+            texCenter[1] = Math.min(maxUV, texCenter[1] + step);
+            break;
+        case 'KeyS':
+            texCenter[1] = Math.max(minUV, texCenter[1] - step);
+            break;
+        case 'KeyQ':
+        case 'ArrowLeft':
+            texAngle -= angleStep;
+            break;
+        case 'KeyE':
+        case 'ArrowRight':
+            texAngle += angleStep;
+            break;
+        case 'KeyR':
+            texCenter = [1.5, 1.5];
+            texAngle = 0.0;
+            break;
+        default:
+            return;
+    }
+
+    updateUIValues();
 }
 
 function updateSurfaceDetail() {
@@ -156,6 +226,9 @@ function initGL() {
     shProgram.iDiffuseMap       = gl.getUniformLocation(prog, "uDiffuseMap");
     shProgram.iSpecularMap      = gl.getUniformLocation(prog, "uSpecularMap");
     shProgram.iNormalMap        = gl.getUniformLocation(prog, "uNormalMap");
+
+    shProgram.iCenter           = gl.getUniformLocation(prog, "uCenter");
+    shProgram.iAngle            = gl.getUniformLocation(prog, "uAngle");
 
     // Завантаження текстур із папки textures/
     diffuseTexture  = loadTexture(gl, 'textures/diffuse.jpg',  [200, 200, 200, 255]);
@@ -215,6 +288,9 @@ function init() {
 
     document.getElementById('uStepsInput').addEventListener('input', updateSurfaceDetail);
     document.getElementById('vStepsInput').addEventListener('input', updateSurfaceDetail);
+    document.getElementById('texAngleInput').addEventListener('input', updateTextureAngle);
+    window.addEventListener('keydown', handleKeyDown);
 
+    updateUIValues();
     draw();
 }
